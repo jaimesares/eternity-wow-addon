@@ -41,7 +41,7 @@ local function sweep()
     expect(type(report.clickPath)).toBe("table")
     expect(type(report.button)).toBe("table")
     -- The hovered button's fields the template's OnLoad wrote in our CreateFrame are listed.
-    expect(contains(report.button, "button.UpdateTooltip")).toBe(true)
+    expect(contains(report.button, "button.GetDebugReportInfo")).toBe(true)
 end
 
 @test("/etbags taint skips secret keys and values instead of erroring")

@@ -290,7 +290,7 @@ end
 --- Its tooltip refresh (CheckUpdateTooltip) is left out on purpose: run from here, on the bag
 --- events that using an item fires while the mouse is still on it, Blizzard's UpdateTooltip runs
 --- tainted and the client forbids it ("EternityUI_Bags was forbidden to call UNKNOWN()").
---- GameTooltip's own OnUpdate refreshes the owner's tooltip securely a moment later.
+--- GameTooltip refreshes the hovered item's data by itself (our buttons have no UpdateTooltip).
 --- special: the slot is in a profession bag or a quiver (its outline is tinted).
 local function updateButton(b, special)
     local bag, slot = b:GetBagID(), b:GetID()
@@ -411,6 +411,12 @@ function Grid:Button(bag, slot)
         -- Not Initialize: it stores this addon's frame on the button, IsCombined then runs our
         -- code inside its click, and the taint blocks UseContainerItem.
         b:SetID(slot)
+        -- The template's OnLoad ran inside our CreateFrame, so the UpdateTooltip it stored is
+        -- ours: GameTooltip's OnUpdate calls it every 0.2 s while the mouse is on the button, and
+        -- Blizzard's whole item tooltip update (and every addon's tooltip hook) then runs tainted,
+        -- also right after the item is used ("EternityUI_Bags was forbidden to call UNKNOWN()").
+        -- Without it, GameTooltip refreshes the bag item's data by itself, securely.
+        b.UpdateTooltip = nil
         self.buttons[bag][slot] = b
     end
     return b

@@ -2,6 +2,11 @@
 
 What changed in each release of the Eternity suite, newest first. Every addon shares the release's version.
 
+## Unreleased
+
+### Fixed
+- Bags: using an item (the hearthstone, out of combat too) with the mouse still on it no longer gives "EternityUI_Bags was forbidden to call UNKNOWN()": the item's tooltip refreshes itself instead of through the bag button, whose refresh ran Blizzard's tooltip update (and other addons' tooltip hooks) as Eternity's code.
+
 ## 0.12.2 (2026-12-14)
 
 ### Added

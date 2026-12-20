@@ -2,6 +2,7 @@
 -- follows must not run Blizzard's tooltip update from our code: run tainted, the client forbids
 -- it ("EternityUI_Bags was forbidden to call UNKNOWN()"). GameTooltip refreshes it by itself.
 import test, expect from "wowlua:test"
+import * as mock from "wowlua:mock"
 
 local NAME = "EternityUI_Bags"
 
@@ -21,5 +22,49 @@ local function hoveredTooltip()
     expect(calls).toBe(0)
     GameTooltip:Hide()
     b.UpdateTooltip = original
+    CloseAllBags()
+end
+
+-- The template's OnLoad runs inside our CreateFrame, so the UpdateTooltip it stores on the button
+-- is ours; GameTooltip's OnUpdate would call it every 0.2 s while the mouse is on the item, and
+-- Blizzard's tooltip update (and every addon's tooltip hook) would run tainted, also during the
+-- hearthstone's cast after its use. GameTooltip refreshes the bag item's data by itself instead.
+@test("a hovered item is not refreshed through our button's UpdateTooltip, before or after its use")
+local function noTaintedRefresh()
+    mock.defineSpell(8690, { name = "Hearthstone", castTime = 10 })
+    mock.defineItem(6948, { name = "Hearthstone", spell = 8690 })
+    mock.defineItem(118, { name = "Minor Healing Potion" })
+    mock.setBag(0, { slots = 16, items = { [1] = 6948, [2] = 118 } })
+    mock.pressBinding("OPENALLBAGS")
+    mock.advanceTime(0.3)
+    local grid = EternityUI:GetModule(NAME).bags
+    local stone, potion = grid.buttons[0][1], grid.buttons[0][2]
+    expect(stone.UpdateTooltip).toBe(nil)
+    expect((issecurevariable(stone, "UpdateTooltip"))).toBe(true)
+
+    local updates = 0
+    hooksecurefunc(GameTooltip, "SetBagItem", function()
+        updates = updates + 1
+    end)
+    mock.hover(stone)
+    mock.advanceTime(0.1)
+    local shown = updates
+    expect(shown >= 1).toBe(true)
+    expect(GameTooltip:IsOwned(stone)).toBe(true)
+
+    local before = #mock.refusals()
+    mock.click(stone, "RightButton")
+    mock.advanceTime(2)
+    expect(updates).toBe(shown)
+    mock.advanceTime(9)
+
+    mock.player:enterCombat()
+    mock.hover(potion)
+    mock.advanceTime(0.1)
+    mock.click(potion, "RightButton")
+    mock.advanceTime(1)
+    mock.player:leaveCombat()
+    expect(#mock.refusals()).toBe(before)
+    GameTooltip:Hide()
     CloseAllBags()
 end
